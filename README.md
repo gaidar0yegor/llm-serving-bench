@@ -14,6 +14,25 @@ Client Python + aiohttp, streaming SSE, temperature 0
 Co-tenants  two local TTS services hold 2.8–3.9 GB of VRAM for the whole run (see "environment")
 ```
 
+## TL;DR — same box, same model, same GPU price
+
+| engine / config | agg tok/s at C=8 | TTFT p95 at C=8 | $/1M output tokens |
+|---|---|---|---|
+| ollama 0.32.15 (as shipped) | 135.9 | 4,150 ms | $0.41 |
+| llama-server, 8 slots | 253.7 | 206.8 ms | $0.22 |
+| vLLM 0.8.5, GGUF (V0 engine) | 324.2 | 145.7 ms | $0.17 |
+
+**2.4× cheaper per output token and 28× better tail latency from configuration alone.** No kernel change, no new hardware. The KV-cache sweep in this repo shows the other side: 4.5× the cache buys no throughput — the wall is compute, not memory. Full tables, method and caveats below.
+
+## Quickstart (2 minutes)
+
+```bash
+pip install aiohttp
+python3 bench.py --model qwen2.5:3b --concurrency 1,2,4,8 --requests 8 --max-tokens 128
+```
+
+Hardware: RTX 3060 Ti (8 GB). Servers: ollama 0.32.15 / llama-server / vLLM 0.8.5. Models: qwen2.5:3b and :7b, Q4_K_M. p50 and p95, never the mean. Companion repo for the kernel side: [inference-kernels-lab](https://github.com/gaidar0yegor/inference-kernels-lab).
+
 ## Why this exists
 
 Latency and cost in LLM serving are tail properties of a **shared** GPU, not properties of a model.
